@@ -5,8 +5,8 @@ import { CartProvider } from "@/components/pos/CartContext";
 import { AddToCartButton } from "@/components/pos/AddToCartButton";
 import { PosCart } from "@/components/pos/PosCart";
 
-export default function PosPage() {
-  const menuItems = getMenuItems();
+export default async function PosPage() {
+  const menuItems = await getMenuItems();
 
   return (
     <CartProvider>

@@ -12,8 +12,8 @@ import { formatVND, getOrders } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
-export default function StatisticsPage() {
-  const orders = getOrders();
+export default async function StatisticsPage() {
+  const orders = await getOrders();
   const totalOrders = orders.length;
   const totalRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
   const averageOrderValue =

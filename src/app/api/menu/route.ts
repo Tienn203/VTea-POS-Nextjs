@@ -44,7 +44,7 @@ async function persistImage(value: unknown): Promise<string | undefined> {
 }
 
 export async function GET() {
-  return NextResponse.json({ items: getMenuItems() });
+  return NextResponse.json({ items: await getMenuItems() });
 }
 
 export async function POST(request: Request) {
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
 
     const savedImage = await persistImage(body.image);
 
-    const created = addMenuItem({
+    const created = await addMenuItem({
       name,
       price,
       category: typeof body.category === "string" ? body.category : undefined,
@@ -133,7 +133,7 @@ export async function PUT(request: Request) {
 
     const savedImage = await persistImage(body.image);
 
-    const updated = updateMenuItem(id, {
+    const updated = await updateMenuItem(id, {
       name,
       price,
       image: savedImage,

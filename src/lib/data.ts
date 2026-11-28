@@ -175,18 +175,113 @@ function getStore(): VTeaStore {
   return globalForVTea.__vteaStore;
 }
 
-export function getMenuItems(): MenuItem[] {
-  return getStore().menu;
+const MENU_KEY = "vtea:menu";
+const ORDERS_KEY = "vtea:orders";
+
+function getRedisConfig(): { url: string; token: string } | null {
+  const url =
+    process.env.KV_REST_API_URL?.trim() ||
+    process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token =
+    process.env.KV_REST_API_TOKEN?.trim() ||
+    process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!url || !token) return null;
+  return { url: url.replace(/\/+$/, ""), token };
 }
 
-export function addMenuItem(input: {
+async function redisCommand<T>(command: string[]): Promise<T | null> {
+  const config = getRedisConfig();
+  if (!config) return null;
+
+  const response = await fetch(config.url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${config.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(command),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Upstash Redis HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as { result?: T; error?: string };
+  if (data.error) {
+    throw new Error(data.error);
+  }
+  return data.result ?? null;
+}
+
+async function readCollection<T>(
+  key: string,
+  seed: T[],
+  getMemory: () => T[],
+  setMemory: (items: T[]) => void
+): Promise<T[]> {
+  if (!getRedisConfig()) {
+    return getMemory();
+  }
+
+  try {
+    const raw = await redisCommand<string>(["GET", key]);
+    if (typeof raw === "string") {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const items = parsed as T[];
+        setMemory(items);
+        return items;
+      }
+    }
+
+    if (raw === null) {
+      const initial = [...seed];
+      await redisCommand(["SET", key, JSON.stringify(initial)]);
+      setMemory(initial);
+      return initial;
+    }
+  } catch (err) {
+    console.error(`[vtea] Redis read fallback (${key}):`, err);
+  }
+
+  return getMemory();
+}
+
+async function writeCollection<T>(
+  key: string,
+  items: T[],
+  setMemory: (items: T[]) => void
+): Promise<void> {
+  setMemory(items);
+  if (!getRedisConfig()) return;
+
+  try {
+    await redisCommand(["SET", key, JSON.stringify(items)]);
+  } catch (err) {
+    console.error(`[vtea] Redis write fallback (${key}):`, err);
+  }
+}
+
+export async function getMenuItems(): Promise<MenuItem[]> {
+  return readCollection(
+    MENU_KEY,
+    INITIAL_MENU,
+    () => getStore().menu,
+    (items) => {
+      getStore().menu = items;
+    }
+  );
+}
+
+export async function addMenuItem(input: {
   name: string;
   price: number;
   category?: string;
   description?: string;
   image?: string;
-}): MenuItem {
-  const store = getStore();
+}): Promise<MenuItem> {
+  const current = [...(await getMenuItems())];
   const newItem: MenuItem = {
     id: `vtea-${Date.now()}`,
     name: input.name.trim(),
@@ -198,20 +293,23 @@ export function addMenuItem(input: {
     image: input.image?.trim() || "",
     badge: "Mới",
   };
-  store.menu.unshift(newItem);
+  current.unshift(newItem);
+  await writeCollection(MENU_KEY, current, (items) => {
+    getStore().menu = items;
+  });
   return newItem;
 }
 
-export function updateMenuItem(
+export async function updateMenuItem(
   id: string,
   input: {
     name?: string;
     price?: number;
     image?: string;
   }
-): MenuItem | undefined {
-  const store = getStore();
-  const item = store.menu.find((entry) => entry.id === id);
+): Promise<MenuItem | undefined> {
+  const current = (await getMenuItems()).map((entry) => ({ ...entry }));
+  const item = current.find((entry) => entry.id === id);
   if (!item) return undefined;
 
   if (typeof input.name === "string" && input.name.trim()) {
@@ -224,22 +322,33 @@ export function updateMenuItem(
     item.image = input.image.trim();
   }
 
+  await writeCollection(MENU_KEY, current, (items) => {
+    getStore().menu = items;
+  });
   return item;
 }
 
-export function getOrders(): Order[] {
-  return getStore().orders;
+export async function getOrders(): Promise<Order[]> {
+  return readCollection(
+    ORDERS_KEY,
+    INITIAL_ORDERS,
+    () => getStore().orders,
+    (items) => {
+      getStore().orders = items;
+    }
+  );
 }
 
-export function getOrderById(id: string): Order | undefined {
-  return getStore().orders.find((order) => order.id === id);
+export async function getOrderById(id: string): Promise<Order | undefined> {
+  const orders = await getOrders();
+  return orders.find((order) => order.id === id);
 }
 
-export function createOrder(input: {
+export async function createOrder(input: {
   items: OrderItem[];
   totalAmount: number;
-}): Order {
-  const store = getStore();
+}): Promise<Order> {
+  const current = [...(await getOrders())];
   const id = Math.floor(100000 + Math.random() * 900000).toString();
   const order: Order = {
     id,
@@ -247,7 +356,10 @@ export function createOrder(input: {
     totalAmount: Math.round(input.totalAmount),
     createdAt: new Date().toISOString(),
   };
-  store.orders.unshift(order);
+  current.unshift(order);
+  await writeCollection(ORDERS_KEY, current, (items) => {
+    getStore().orders = items;
+  });
   return order;
 }
 

@@ -15,7 +15,7 @@ export default async function OrderReceiptPage({
   params,
 }: OrderReceiptPageProps) {
   const { id } = await params;
-  let order = getOrderById(id);
+  let order = await getOrderById(id);
 
   if (!order) {
     const cookieStore = await cookies();

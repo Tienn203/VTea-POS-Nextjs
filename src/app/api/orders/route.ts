@@ -4,7 +4,7 @@ import { encodeOrderCookie, LAST_ORDER_COOKIE } from "@/lib/orderCookie";
 import type { OrderItem } from "@/lib/types";
 
 export async function GET() {
-  const orders = getOrders();
+  const orders = await getOrders();
   const totalRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
 
   return NextResponse.json({
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
         ? body.totalAmount
         : computedTotal;
 
-    const order = createOrder({ items, totalAmount });
+    const order = await createOrder({ items, totalAmount });
     const response = NextResponse.json(order, { status: 201 });
     response.cookies.set(LAST_ORDER_COOKIE, encodeOrderCookie(order), {
       httpOnly: true,

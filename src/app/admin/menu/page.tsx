@@ -3,8 +3,10 @@ import { ArrowLeft, UtensilsCrossed } from "lucide-react";
 import { getMenuItems } from "@/lib/data";
 import { MenuManager } from "@/components/admin/MenuManager";
 
-export default function AdminMenuPage() {
-  const menuItems = getMenuItems();
+export const dynamic = "force-dynamic";
+
+export default async function AdminMenuPage() {
+  const menuItems = await getMenuItems();
 
   return (
     <div className="space-y-6">
