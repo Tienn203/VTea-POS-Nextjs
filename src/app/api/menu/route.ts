@@ -108,6 +108,7 @@ export async function PUT(request: Request) {
       id?: unknown;
       name?: unknown;
       price?: unknown;
+      category?: unknown;
       image?: unknown;
     };
 
@@ -141,6 +142,7 @@ export async function PUT(request: Request) {
     const updated = await updateMenuItem(id, {
       name,
       price,
+      category: typeof body.category === "string" ? body.category : undefined,
       image: savedImage,
     });
 

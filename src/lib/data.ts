@@ -304,6 +304,7 @@ export async function updateMenuItem(
   input: {
     name?: string;
     price?: number;
+    category?: string;
     image?: string;
   }
 ): Promise<MenuItem | undefined> {
@@ -316,6 +317,9 @@ export async function updateMenuItem(
   }
   if (typeof input.price === "number" && Number.isFinite(input.price) && input.price > 0) {
     item.price = Math.round(input.price);
+  }
+  if (typeof input.category === "string" && input.category.trim()) {
+    item.category = input.category.trim();
   }
   if (typeof input.image === "string" && input.image.trim()) {
     item.image = input.image.trim();

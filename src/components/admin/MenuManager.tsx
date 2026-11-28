@@ -24,6 +24,13 @@ import {
 import type { MenuItem } from "@/lib/types";
 import { formatVND } from "@/lib/data";
 
+const DEFAULT_CATEGORIES = [
+  "Trà Nguyên Chất",
+  "Trà Sữa",
+  "Macchiato",
+  "Trà Trái Cây",
+];
+
 interface MenuManagerProps {
   items: MenuItem[];
 }
@@ -32,6 +39,7 @@ export function MenuManager({ items }: MenuManagerProps) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
   const [price, setPrice] = useState("");
   const [image, setImage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,10 +48,17 @@ export function MenuManager({ items }: MenuManagerProps) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const isEditing = editingId !== null;
+  const categoryOptions = Array.from(
+    new Set([
+      ...DEFAULT_CATEGORIES,
+      ...items.map((item) => item.category.trim()).filter(Boolean),
+    ])
+  );
 
   function handleSelectItem(item: MenuItem) {
     setEditingId(item.id);
     setName(item.name);
+    setCategory(item.category);
     setPrice(String(item.price));
     setImage(item.image);
     setError(null);
@@ -53,6 +68,7 @@ export function MenuManager({ items }: MenuManagerProps) {
   function handleCancelEdit() {
     setEditingId(null);
     setName("");
+    setCategory("");
     setPrice("");
     setImage("");
     setError(null);
@@ -151,11 +167,13 @@ export function MenuManager({ items }: MenuManagerProps) {
             ? {
                 id: editingId,
                 name: name.trim(),
+                category: category.trim(),
                 price: parsedPrice,
                 image,
               }
             : {
                 name: name.trim(),
+                category: category.trim(),
                 price: parsedPrice,
                 image,
               }
@@ -182,6 +200,7 @@ export function MenuManager({ items }: MenuManagerProps) {
 
       setEditingId(null);
       setName("");
+      setCategory("");
       setPrice("");
       setImage("");
       router.refresh();
@@ -232,6 +251,29 @@ export function MenuManager({ items }: MenuManagerProps) {
                 className="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-tea-900 placeholder:text-cream-500 focus:border-tea-600 focus:outline-none focus:ring-2 focus:ring-tea-500/20"
                 required
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="menu-category"
+                className="mb-1.5 block text-sm font-semibold text-tea-900"
+              >
+                Danh mục
+              </label>
+              <input
+                id="menu-category"
+                type="text"
+                list="menu-category-options"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="Chọn hoặc tự nhập danh mục"
+                className="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-tea-900 placeholder:text-cream-500 focus:border-tea-600 focus:outline-none focus:ring-2 focus:ring-tea-500/20"
+              />
+              <datalist id="menu-category-options">
+                {categoryOptions.map((option) => (
+                  <option key={option} value={option} />
+                ))}
+              </datalist>
             </div>
 
             <div>
@@ -399,7 +441,10 @@ export function MenuManager({ items }: MenuManagerProps) {
                         </div>
                       </td>
                       <td className="px-4 py-3 font-bold text-tea-900">
-                        {item.name}
+                        <div>{item.name}</div>
+                        <div className="text-xs font-normal text-cream-700">
+                          {item.category}
+                        </div>
                       </td>
                       <td className="px-5 py-3 text-right font-extrabold text-tea-800">
                         {formatVND(item.price)}
