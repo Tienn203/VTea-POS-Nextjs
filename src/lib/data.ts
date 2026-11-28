@@ -291,7 +291,6 @@ export async function addMenuItem(input: {
       input.description?.trim() ||
       "Hương vị trà trái cây tươi mới, pha chế chuẩn vị VTea.",
     image: input.image?.trim() || "",
-    badge: "Mới",
   };
   current.unshift(newItem);
   await writeCollection(MENU_KEY, current, (items) => {
@@ -326,6 +325,18 @@ export async function updateMenuItem(
     getStore().menu = items;
   });
   return item;
+}
+
+export async function deleteMenuItem(id: string): Promise<MenuItem | undefined> {
+  const current = [...(await getMenuItems())];
+  const index = current.findIndex((entry) => entry.id === id);
+  if (index === -1) return undefined;
+
+  const [removed] = current.splice(index, 1);
+  await writeCollection(MENU_KEY, current, (items) => {
+    getStore().menu = items;
+  });
+  return removed;
 }
 
 export async function getOrders(): Promise<Order[]> {

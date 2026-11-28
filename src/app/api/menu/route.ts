@@ -2,7 +2,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { addMenuItem, getMenuItems, updateMenuItem } from "@/lib/data";
+import {
+  addMenuItem,
+  deleteMenuItem,
+  getMenuItems,
+  updateMenuItem,
+} from "@/lib/data";
 
 const MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -153,6 +158,45 @@ export async function PUT(request: Request) {
   } catch {
     return NextResponse.json(
       { error: "Dữ liệu cập nhật không hợp lệ." },
+      { status: 400 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    let id = new URL(request.url).searchParams.get("id")?.trim() || "";
+    if (!id) {
+      const body = (await request.json().catch(() => ({}))) as {
+        id?: unknown;
+      };
+      if (typeof body.id === "string") {
+        id = body.id.trim();
+      }
+    }
+
+    if (!id) {
+      return NextResponse.json(
+        { error: "Thiếu mã món cần xóa." },
+        { status: 400 }
+      );
+    }
+
+    const deleted = await deleteMenuItem(id);
+    if (!deleted) {
+      return NextResponse.json(
+        { error: "Không tìm thấy món cần xóa." },
+        { status: 404 }
+      );
+    }
+
+    revalidatePath("/");
+    revalidatePath("/admin/menu");
+
+    return NextResponse.json({ item: deleted }, { status: 200 });
+  } catch {
+    return NextResponse.json(
+      { error: "Không thể xóa món." },
       { status: 400 }
     );
   }

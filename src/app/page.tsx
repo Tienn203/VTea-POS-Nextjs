@@ -48,11 +48,6 @@ export default async function PosPage() {
                   ) : (
                     <ImageIcon className="h-12 w-12 stroke-[1.5] text-cream-500" />
                   )}
-                  {item.badge && (
-                    <span className="absolute top-3 left-3 rounded-full bg-tea-900/90 px-2.5 py-1 text-[11px] font-semibold text-champagne-300 backdrop-blur-xs">
-                      {item.badge}
-                    </span>
-                  )}
                 </div>
 
                 <div className="flex flex-1 flex-col justify-between p-4">

@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +18,7 @@ import {
   Pencil,
   PlusCircle,
   Save,
+  Trash2,
   X,
 } from "lucide-react";
 import type { MenuItem } from "@/lib/types";
@@ -29,6 +35,7 @@ export function MenuManager({ items }: MenuManagerProps) {
   const [price, setPrice] = useState("");
   const [image, setImage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -49,6 +56,50 @@ export function MenuManager({ items }: MenuManagerProps) {
     setPrice("");
     setImage("");
     setError(null);
+  }
+
+  async function handleDeleteItem(
+    e: MouseEvent<HTMLButtonElement>,
+    item: MenuItem
+  ) {
+    e.stopPropagation();
+    if (deletingId) return;
+    if (!window.confirm(`Bạn có chắc muốn xóa món "${item.name}"?`)) {
+      return;
+    }
+
+    setDeletingId(item.id);
+    setError(null);
+    setSuccessMessage(null);
+
+    try {
+      const response = await fetch("/api/menu", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item.id }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        item?: { name: string };
+      };
+
+      if (!response.ok) {
+        throw new Error(data.error || "Không thể xóa món.");
+      }
+
+      if (editingId === item.id) {
+        handleCancelEdit();
+      }
+      setSuccessMessage(
+        `Đã xóa "${data.item?.name ?? item.name}" khỏi thực đơn!`
+      );
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Đã có lỗi xảy ra.");
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -312,7 +363,7 @@ export function MenuManager({ items }: MenuManagerProps) {
                   <th className="w-20 px-4 py-3.5">Ảnh</th>
                   <th className="px-4 py-3.5">Tên món</th>
                   <th className="px-5 py-3.5 text-right">Giá tiền</th>
-                  <th className="w-20 px-4 py-3.5 text-center">Sửa</th>
+                  <th className="w-28 px-4 py-3.5 text-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-cream-200">
@@ -354,15 +405,32 @@ export function MenuManager({ items }: MenuManagerProps) {
                         {formatVND(item.price)}
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
-                            isSelected
-                              ? "bg-tea-900 text-champagne-300"
-                              : "bg-cream-200/70 text-tea-800"
-                          }`}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </span>
+                        <div className="inline-flex items-center justify-center gap-1.5">
+                          <span
+                            title="Chỉnh sửa"
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                              isSelected
+                                ? "bg-tea-900 text-champagne-300"
+                                : "bg-cream-200/70 text-tea-800"
+                            }`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </span>
+                          <button
+                            type="button"
+                            title={`Xóa ${item.name}`}
+                            aria-label={`Xóa ${item.name}`}
+                            disabled={deletingId === item.id}
+                            onClick={(e) => handleDeleteItem(e, item)}
+                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-danger/10 text-danger transition-colors hover:bg-danger hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {deletingId === item.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
