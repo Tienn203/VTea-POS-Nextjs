@@ -15,10 +15,10 @@ export function Header() {
           <div className="flex flex-col">
             {/* DEMO CI/CD: Đổi "VTea POS" thành "VTea Express" rồi git push */}
             <span className="text-lg font-bold tracking-tight text-cream-50">
-              VTea POS
+              VTea Express
             </span>
             <span className="text-xs text-tea-200">
-              Hệ thống bán hàng trà sữa
+              Hệ thống bán hàng trà sữa UIT hihi
             </span>
           </div>
         </Link>
